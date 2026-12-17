@@ -233,7 +233,6 @@ label.f{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin
   <button type="button" class="rk-tg" id="langToggle" data-no-i18n="1" title="Bahasa / Language" style="width:auto;padding:0 10px;font:700 12px/1 inherit;color:var(--text)">EN</button>
   <span class="spacer"></span>
   <span class="note" id="note"></span>
-  <button type="button" class="rk-tg logbtn" id="logBtn" title="Log update">📝<b class="nw" id="logNew" hidden></b></button>
   <button type="button" class="live" id="liveBtn" title="Siapa yang sedang membuka aplikasi"><span class="dot"></span><span class="lt" id="liveTxt">Offline</span></button>
   <div class="user" id="user" hidden>
     <button type="button" id="userBtn"></button>
@@ -560,48 +559,11 @@ label.f{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin
 b.addEventListener('click',function(){var l=window.__simostLang.get()==='en'?'id':'en';window.__simostLang.set(l);lbl();});lbl();var BUILD_ID='797379';})();</script>
 <script>
 (function(){
-  /* ===== Log update ===== */
-  var LOG=[
-   {v:'2026-12-17',t:'Indikator live & log update',i:['Bulatan hijau/merah di atas: tanda ada orang lain yang sedang membuka aplikasi','Tombol 📝 Log update, bisa juga menampilkan commit terbaru dari GitHub']},
-   {v:'2026-12-17',t:'Stok & Tools',i:['Nama barang di Real Stok terisi dari Master Kode Spek','Pesan Barang Masuk menyebut kode spek pemilik No. Registrasi','Barang Keluar: jumlah default 1 dan bisa cari pakai No. Registrasi']},
-   {v:'2026-12-16',t:'Absen & Lembur v3.3',i:['Lupa password: kode pemulihan, minta reset ke Admin, pemulihan Admin dengan NIK','Jadwal otomatis 6 bulan ke depan, export Excel/PDF 6 bulan']},
-   {v:'2026-12-16',t:'Stok & Tools',i:['Gabungkan kode spek dobel di Real Stok','Tombol Hapus baris untuk baris dobel / tidak ada di master','Hapus kode spek di Master Kode Spek']},
-   {v:'2026-12-15',t:'Absen & Lembur v3.1–v3.2',i:['Ubah nama anggota tim','Hari kerja standar dan tanggal merah tambahan (menambah KJK)']},
-   {v:'2026-12-14',t:'Absen & Lembur v2.3–v3.0',i:['Rumus KJK sesuai sheet November 2026','Jadwal November dari Excel, Desember lanjut otomatis (rotasi P⇄S)','Kode CT, P/S, T/S, P/M, S/M + tabel rekap KJK & input Overtime','Hapus anggota, export PDF & Excel']}
-  ];
   var $=function(id){return document.getElementById(id)};
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}}
-  var SEEN='simost-log-seen',REPO='simost-gh-repo';
-  if(ls(SEEN)!==LOG[0].v+'|'+LOG[0].t)$('logNew').hidden=false;
   var pop=null;
-  function closePops(){document.querySelectorAll('.livepop,.logpop').forEach(function(x){x.remove()});pop=null}
-  document.addEventListener('click',function(e){if(pop&&e.target.isConnected&&!pop.contains(e.target)&&!e.target.closest('#logBtn,#liveBtn'))closePops()});
-  function rel(d){var m=Math.round((Date.now()-new Date(d))/60000);if(m<1)return'baru saja';if(m<60)return m+' mnt lalu';var h=Math.round(m/60);if(h<24)return h+' jam lalu';return Math.round(h/24)+' hari lalu'}
-  function renderLog(tab){
-    var h='<h4>📝 Log update</h4><div class="tabsw"><button data-t="app" aria-pressed="'+(tab==='app')+'">Fitur aplikasi</button><button data-t="gh" aria-pressed="'+(tab==='gh')+'">GitHub</button></div><div id="logBody"></div>';
-    pop.innerHTML=h;
-    pop.querySelectorAll('.tabsw button').forEach(function(b){b.onclick=function(){renderLog(b.getAttribute('data-t'))}});
-    var body=pop.querySelector('#logBody');
-    if(tab==='app'){
-      body.innerHTML=LOG.map(function(x){return'<div class="ver"><b>'+esc(x.t)+'</b> <small>'+esc(x.v)+'</small><ul>'+x.i.map(function(i){return'<li>'+esc(i)+'</li>'}).join('')+'</ul></div>'}).join('');
-    }else{
-      var r=ls(REPO)||'';
-      body.innerHTML='<small>Repo GitHub (pemilik/nama), harus publik:</small><div class="gh"><input id="ghRepo" placeholder="contoh: azzinar/simost" value="'+esc(r)+'"><button id="ghGo">Tampilkan</button></div><div id="ghList"></div>';
-      body.querySelector('#ghGo').onclick=function(){var v=body.querySelector('#ghRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,'');ls(REPO,v);loadGh(v)};
-      if(r)loadGh(r);
-    }
-  }
-  function loadGh(repo){
-    var el=pop&&pop.querySelector('#ghList');if(!el)return;
-    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){el.innerHTML='<small>Format repo tidak valid.</small>';return}
-    el.innerHTML='<small>Memuat…</small>';
-    fetch('https://api.github.com/repos/'+repo+'/commits?per_page=20',{headers:{Accept:'application/vnd.github+json'}}).then(function(r){if(!r.ok)throw new Error(r.status===404?'Repo tidak ditemukan atau privat':'GitHub menolak ('+r.status+')');return r.json()}).then(function(a){
-      el.innerHTML=a.length?a.map(function(c){var m=(c.commit.message||'').split('\n')[0];var d=c.commit.author&&c.commit.author.date;return'<div class="ver"><a href="'+esc(c.html_url)+'" target="_blank" rel="noopener"><b>'+esc(m)+'</b></a><br><small>'+esc(c.sha.slice(0,7))+' · '+esc((c.commit.author||{}).name||'')+' · '+esc(d?rel(d):'')+'</small></div>'}).join(''):'<small>Belum ada commit.</small>';
-    }).catch(function(e){el.innerHTML='<small>'+esc(e.message)+'</small>'});
-  }
-  $('logBtn').addEventListener('click',function(){var was=pop&&pop.className==='logpop';closePops();if(was)return;pop=document.createElement('div');pop.className='logpop';document.body.appendChild(pop);renderLog('app');ls(SEEN,LOG[0].v+'|'+LOG[0].t);$('logNew').hidden=true});
-
+  function closePops(){document.querySelectorAll('.livepop').forEach(function(x){x.remove()});pop=null}
+  document.addEventListener('click',function(e){if(pop&&e.target.isConnected&&!pop.contains(e.target)&&!e.target.closest('#liveBtn'))closePops()});
   /* ===== Live presence ===== */
   var SID=(function(){var k='simost-sid',v=null;try{v=sessionStorage.getItem(k)}catch(e){}if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);try{sessionStorage.setItem(k,v)}catch(e){}}return v})();
   var people=[],mode='local',bc=null,peers={};
